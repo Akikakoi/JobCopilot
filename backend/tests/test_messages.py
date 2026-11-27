@@ -47,6 +47,7 @@ def test_send_message_and_read_flow(client):
     assert sent.status_code == 200, sent.text
     assert sent.json()["data"]["content"] == "你好，想了解一下团队的 tech stack。"
     assert sent.json()["data"]["mine"] is True
+    assert sent.json()["data"]["card"] is None
 
     employer_list = client.get(
         "/api/conversations", headers=auth(employer["access_token"])
@@ -171,6 +172,30 @@ def test_message_pagination(client):
     ).json()["data"]
     assert [item["id"] for item in oldest["items"]] == ids[:2]
     assert oldest["has_more"] is False
+
+    incremental = client.get(
+        f"/api/conversations/{conversation_id}/messages"
+        f"?limit=5&after_id={ids[0]}",
+        headers=auth(seeker["access_token"]),
+    ).json()["data"]
+    assert [item["id"] for item in incremental["items"]] == ids[1:6]
+    assert incremental["has_more"] is True
+
+    following = client.get(
+        f"/api/conversations/{conversation_id}/messages"
+        f"?limit=5&after_id={ids[5]}",
+        headers=auth(seeker["access_token"]),
+    ).json()["data"]
+    assert [item["id"] for item in following["items"]] == ids[6:11]
+    assert following["has_more"] is True
+
+    tail = client.get(
+        f"/api/conversations/{conversation_id}/messages"
+        f"?limit=5&after_id={ids[10]}",
+        headers=auth(seeker["access_token"]),
+    ).json()["data"]
+    assert [item["id"] for item in tail["items"]] == ids[11:]
+    assert tail["has_more"] is False
 
     conflict = client.get(
         f"/api/conversations/{conversation_id}/messages?after_id=1&before_id=2",
@@ -365,6 +390,52 @@ def test_direct_conversation_keeps_initial_job_until_application_binding(client)
     conversation = next(item for item in items if item["id"] == first["id"])
     assert conversation["application_id"] == application["id"]
     assert conversation["job_title"] == job_b["title"]
+
+
+def test_closed_job_blocks_new_conversation_but_keeps_existing(client):
+    seeker = register(client, "closed-seeker", "seeker")
+    employer = register(client, "closed-hr", "employer", company="星澜科技")
+    job = create_job(client, employer["access_token"])
+
+    started = client.post(
+        "/api/conversations",
+        json={"job_id": job["id"]},
+        headers=auth(seeker["access_token"]),
+    )
+    assert started.status_code == 200, started.text
+    conversation_id = started.json()["data"]["id"]
+
+    closed = client.put(
+        f"/api/jobs/{job['id']}",
+        json={"status": "closed"},
+        headers=auth(employer["access_token"]),
+    )
+    assert closed.status_code == 200, closed.text
+
+    again = client.post(
+        "/api/conversations",
+        json={"job_id": job["id"]},
+        headers=auth(seeker["access_token"]),
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["data"]["id"] == conversation_id
+
+    other_employer = register(client, "closed-hr2", "employer", company="云枢智能")
+    closed_job = create_job(client, other_employer["access_token"], title="已关闭岗位")
+    closed_other = client.put(
+        f"/api/jobs/{closed_job['id']}",
+        json={"status": "closed"},
+        headers=auth(other_employer["access_token"]),
+    )
+    assert closed_other.status_code == 200, closed_other.text
+
+    blocked = client.post(
+        "/api/conversations",
+        json={"job_id": closed_job["id"]},
+        headers=auth(seeker["access_token"]),
+    )
+    assert blocked.status_code == 400
+    assert "下线" in blocked.json()["message"]
 
 
 def test_employer_can_start_conversation_and_scope_is_enforced(client):

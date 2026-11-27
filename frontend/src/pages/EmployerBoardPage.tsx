@@ -342,6 +342,25 @@ export function EmployerBoardPage() {
             <Skeleton key={index} className="h-64 w-[200px] shrink-0" />
           ))}
         </div>
+      ) : jobsQuery.isError || candidatesQuery.isError ? (
+        <div className="mt-6">
+          <EmptyState
+            title={jobsQuery.isError ? "岗位列表加载失败" : "候选人列表加载失败"}
+            description="请检查网络后重试。"
+            action={
+              <Button
+                variant="soft"
+                loading={jobsQuery.isFetching || candidatesQuery.isFetching}
+                onClick={() => {
+                  if (jobsQuery.isError) jobsQuery.refetch();
+                  if (candidatesQuery.isError) candidatesQuery.refetch();
+                }}
+              >
+                重新加载
+              </Button>
+            }
+          />
+        </div>
       ) : !jobsQuery.data?.items.length ? (
         <div className="mt-6">
           <EmptyState title="还没有岗位" description="先去岗位管理发布一个岗位，再回来看候选人。" />

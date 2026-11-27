@@ -178,6 +178,20 @@ export function MessagesPage() {
         </p>
       </header>
 
+      {listQuery.isError && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger bg-danger-soft px-3 py-2 text-[11px] text-danger">
+          <span>会话列表加载失败，请检查网络后重试。</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={listQuery.isFetching}
+            onClick={() => listQuery.refetch()}
+          >
+            重试
+          </Button>
+        </div>
+      )}
+
       {listQuery.isLoading && (
         <div className="mt-6 grid gap-4 md:grid-cols-[300px_1fr]">
           <Skeleton className="h-72 w-full" />
@@ -185,7 +199,7 @@ export function MessagesPage() {
         </div>
       )}
 
-      {!listQuery.isLoading && items.length === 0 && (
+      {!listQuery.isLoading && !listQuery.isError && items.length === 0 && (
         <div className="mt-8">
           <EmptyState
             title="还没有消息"
@@ -338,6 +352,7 @@ export function MessagesPage() {
                   <div className="flex items-end gap-2">
                     <Textarea
                       value={draft}
+                      maxLength={2000}
                       onChange={(event) => setDraft(event.target.value)}
                       placeholder="输入消息，Enter 发送，Shift + Enter 换行"
                       onKeyDown={(event) => {

@@ -120,6 +120,9 @@ def test_offer_accept_flow(client):
     mine = client.get("/api/applications/mine", headers=auth(seeker["access_token"]))
     item = mine.json()["data"]["items"][0]
     assert item["status"] == "offer"
+    assert item["status_label"] == "Offer 阶段"
+    assert item["events"][-1]["to_status"] == "offer"
+    assert item["events"][-1]["to_status_label"] == "Offer 阶段"
     assert item["offer"]["salary_min"] == 30
 
     accepted = client.post(
@@ -279,6 +282,7 @@ def test_offer_expiry_is_presented_and_rejected(client):
     )
     assert edit.status_code == 400
     assert "过期" in edit.json()["message"]
+    assert "不能再次发起" in edit.json()["message"]
 
     respond = client.post(
         f"/api/applications/{application['id']}/offer/respond",
@@ -287,6 +291,7 @@ def test_offer_expiry_is_presented_and_rejected(client):
     )
     assert respond.status_code == 400
     assert "过期" in respond.json()["message"]
+    assert "无法响应" in respond.json()["message"]
 
 
 def test_offer_accept_enters_onboarding_and_records_result(client):

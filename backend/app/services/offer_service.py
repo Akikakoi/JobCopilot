@@ -88,7 +88,7 @@ def create_offer(db: Session, user: User, application_id: int, data: dict) -> Of
     offer = get_offer(db, application_id)
     created = offer is None
     if offer is not None and _effective_status(offer) != "pending":
-        raise OfferError("Offer 已结束（已响应/已撤回/已过期），无法修改；如需重新沟通请先更新投递状态")
+        raise OfferError("Offer 已结束（已响应/已撤回/已过期），无法修改；同一投递不能再次发起 Offer")
 
     if offer is None:
         offer = Offer(
@@ -168,7 +168,7 @@ def respond_offer(
     if offer.expires_at is not None and offer.expires_at < utcnow():
         offer.status = "expired"
         db.commit()
-        raise OfferError("Offer 已过期，请联系招聘方重新发起")
+        raise OfferError("Offer 已过期，无法响应")
 
     note = (note or "").strip()
     offer.responded_at = utcnow()

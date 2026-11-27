@@ -143,6 +143,8 @@ def start_conversation(
     existing = _find_existing_conversation(db, seeker.id, company.id, job)
     if existing is not None:
         return existing, False
+    if job is not None and job.status != "open":
+        raise MessageError("岗位已下线，无法发起沟通")
 
     conversation = Conversation(
         application_id=None,
@@ -436,6 +438,7 @@ def message_to_dict(message: Message, user: User) -> dict:
         "content": message.content,
         "kind": message.kind or "text",
         "ref_id": message.ref_id,
+        "card": None,
         "sender_user_id": message.sender_user_id,
         "mine": message.sender_user_id == user.id,
         "created_at": message.created_at,
@@ -462,10 +465,12 @@ def list_messages(
                 select(Message)
                 .where(Message.conversation_id == conversation_id, Message.id > after_id)
                 .order_by(Message.id.asc())
-                .limit(size)
+                .limit(size + 1)
             )
         )
-        return [message_to_dict(item, user) for item in rows], False
+        has_more = len(rows) > size
+        rows = rows[:size]
+        return [message_to_dict(item, user) for item in rows], has_more
 
     stmt = select(Message).where(Message.conversation_id == conversation_id)
     if before_id:

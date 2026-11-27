@@ -352,6 +352,8 @@ export function JobDetailPage() {
                   <span className="text-danger">{chatError}</span>
                 ) : isApplied ? (
                   "你已投递该岗位，可在「我的投递」查看进度"
+                ) : job.status !== "open" ? (
+                  "该岗位已下线，无法发起新沟通"
                 ) : (
                   "可以先和招聘方沟通，再决定是否投递"
                 )}

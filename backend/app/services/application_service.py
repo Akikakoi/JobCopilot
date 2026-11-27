@@ -48,7 +48,7 @@ STATUS_LABELS = {
     "submitted": "已投递",
     "screening": "筛选中",
     "interview": "面试中",
-    "offer": "已录用",
+    "offer": "Offer 阶段",
     "onboarding": "待入职",
     "hired": "已入职",
     "abandoned": "放弃入职",
