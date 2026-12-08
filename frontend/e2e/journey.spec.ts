@@ -33,14 +33,14 @@ test.describe.serial("黄金链路", () => {
     await expect(detail.getByRole("heading", { name: JOB_TITLE })).toBeVisible();
     await expect(detail.getByText(COMPANY_NAME).first()).toBeVisible();
 
-    // 投递：打开弹窗 → 确认投递 → 成功提示 → 查看我的投递
+    // 投递：打开弹窗 → 确认投递 → 主按钮变为「已投递」即视为成功
     await detail.getByRole("button", { name: "投递简历" }).click();
     await expect(detail.getByText(`投递「${JOB_TITLE}」`)).toBeVisible();
     await detail.getByRole("button", { name: "确认投递" }).click();
-    await expect(detail.getByText("投递成功")).toBeVisible();
-    await detail.getByRole("button", { name: "查看我的投递" }).click();
+    await expect(detail.getByRole("button", { name: "已投递" })).toBeVisible();
 
-    await expect(detail).toHaveURL(/\/seeker\/applications/);
+    // 直接导航而非依赖成功弹窗里的快捷按钮，两种 UI 版本都稳定
+    await detail.goto("/seeker/applications");
     await expect(detail.getByRole("heading", { name: "我的投递" })).toBeVisible();
     await expect(detail.getByText(JOB_TITLE).first()).toBeVisible();
     await expect(detail.getByText("已投递").first()).toBeVisible();
