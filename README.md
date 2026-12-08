@@ -165,14 +165,21 @@ npm run dev
 ## 测试与构建
 
 ```powershell
-# 后端
+# 后端单测（带覆盖率，生成 backend/coverage.xml）
 cd backend
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pytest --cov=app --cov-report=term --cov-report=xml
 
 # 前端类型检查与生产构建
 cd frontend
 npm run build
+
+# E2E 冒烟测试（自动重建临时库并拉起前后端，需先停止已占用 8000/5180 端口的服务）
+cd frontend
+npx playwright install chromium   # 首次运行前安装浏览器
+npm run test:e2e
 ```
+
+E2E 使用 `backend/.e2e/` 下的独立临时数据库（种子脚本为 [backend/scripts/e2e_seed.py](backend/scripts/e2e_seed.py)），不接触开发库，也不需要真实模型密钥。CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）会运行后端测试 + 覆盖率、前端构建与 E2E 冒烟。
 
 ## 相关文档
 

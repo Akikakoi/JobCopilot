@@ -30,6 +30,12 @@ Thumbs.db
 .screenshots/
 preview/
 
+# --- 自动化测试产物 ---
+backend/.e2e/
+coverage.xml
+frontend/playwright-report/
+frontend/test-results/
+
 # --- 测试产物（可由 seed_data 下的 Markdown 重新生成，不入库） ---
 seed_data/resumes_pdf/
 
